@@ -1,0 +1,92 @@
+# Maintainer: adockchimas <furkan.ahmet@kuika.com>
+pkgname=adockchimas
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Wayland layer-shell taskbar/launcher for KDE Plasma"
+arch=('x86_64')
+url=""
+license=('GPL-3.0-or-later')
+depends=(
+  'qt6-base'
+  'qt6-wayland'
+  'layer-shell-qt'
+  'libxcb'           # X11 dock window (Plasma X11 desteği için)
+  'xcb-util-wm'      # xcb-ewmh
+  'networkmanager'
+  'pipewire-pulse'
+)
+makedepends=(
+  'qt6-base'
+  'qt6-wayland'
+  'qt6-tools'        # lrelease6 / lupdate6 — .ts → .qm derleme için
+  'layer-shell-qt'
+  'pkgconf'
+)
+optdepends=(
+  'spectacle: screenshot shortcut'
+  'kcmshell6: settings shortcuts'
+  'powerprofilesctl: power profile tile (laptops only)'
+)
+provides=('adockchimas')
+install=adockchimas.install
+
+# Yerelden derliyoruz — repo'nun bulunduğu dizini kaynak olarak alır.
+# AUR'a yayınlanırsa source=() git tag/url ile değiştirilir.
+source=()
+sha256sums=()
+
+# Build dir — repo'nun parent klasörü
+_repo_dir="$startdir/.."
+
+prepare() {
+  # rsync ile kopyala — packaging/src ve packaging/pkg'i exclude et ki
+  # makepkg'in kendi srcdir/pkgdir'ı recursive kopyalanmasın.
+  rsync -a --delete \
+    --exclude='packaging/src' --exclude='packaging/pkg' \
+    --exclude='packaging/*.pkg.tar*' \
+    "$_repo_dir/" "$srcdir/ADockChimas/"
+  cd "$srcdir/ADockChimas"
+  # Önceki build artefactlarını temizle
+  rm -f *.o moc_*.cpp moc_*.h Makefile ADockChimas
+  rm -f protocols/*.o
+}
+
+build() {
+  cd "$srcdir/ADockChimas"
+  # Önce çevirileri derle — translations.qrc .qm dosyalarını bundle eder; .qm
+  # mevcut değilse qmake çağrısı qrc'de eksik dosya hatası verir.
+  lrelease6 translations/ADockChimas_tr.ts translations/ADockChimas_en.ts
+  qmake6 ADockChimas.pro
+  make -j$(nproc)
+}
+
+package() {
+  cd "$srcdir/ADockChimas"
+  install -Dm755 ADockChimas "$pkgdir/usr/bin/ADockChimas"
+  install -Dm644 style/dock.qss "$pkgdir/usr/share/ADockChimas/style/dock.qss"
+  # Icon klasörü — sadece dosyaları, alt klasörleri (backups vs.) atla
+  for f in icons/*; do
+    [ -f "$f" ] || continue
+    install -Dm644 "$f" "$pkgdir/usr/bin/icons/$(basename "$f")"
+  done
+  # Asıl icon hicolor'a
+  if [ -f icons/adockchimas-icon.svg ]; then
+    install -Dm644 icons/adockchimas-icon.svg \
+      "$pkgdir/usr/share/icons/hicolor/scalable/apps/adockchimas-icon.svg"
+  fi
+  # .desktop dosyası (KWin ScreenShot2 yetkisi için NEEDED)
+  sed "s|@PREFIX@|/usr|g" packaging/ADockChimas.desktop.in \
+    > "$srcdir/ADockChimas.desktop"
+  install -Dm644 "$srcdir/ADockChimas.desktop" \
+    "$pkgdir/usr/share/applications/com.adockchimas.dock.desktop"
+  # XDG autostart — Plasma session başlayınca .desktop'tan launch eder, KWin
+  # proper systemd scope (app-com.adockchimas.dock-...) içinde caller'ı tanır.
+  # systemd user unit kullanmıyoruz; o yol caller validation'ı kırıyor.
+  install -Dm644 "$srcdir/ADockChimas.desktop" \
+    "$pkgdir/etc/xdg/autostart/com.adockchimas.dock.desktop"
+  # Lisans
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  # Örnek config (kullanıcı ~/.config/ADockChimas/config.ini'e kopyalar)
+  install -Dm644 packaging/config.ini.example \
+    "$pkgdir/usr/share/doc/$pkgname/config.ini.example"
+}

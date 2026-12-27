@@ -1,0 +1,7 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+<qresource prefix="/translations">
+    <file alias="ADockChimas_tr.qm">translations/ADockChimas_tr.qm</file>
+    <file alias="ADockChimas_en.qm">translations/ADockChimas_en.qm</file>
+</qresource>
+</RCC>

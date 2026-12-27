@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=adockchimas Dock
+GenericName=Desktop Toolbar
+Comment=Wayland layer-shell taskbar/dock
+Exec=@PREFIX@/bin/ADockChimas
+Icon=adockchimas-icon
+Terminal=false
+Categories=Utility;Settings;DesktopSettings;
+StartupNotify=false
+X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
