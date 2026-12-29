@@ -1,86 +1,115 @@
 # ADockChimas
 
-**ADockChimas** (v1.beta-exp) é uma dock/barra de aplicativos para **KDE Plasma (Wayland)**, com foco em visual limpo, controle rápido e integração com o desktop.
+<p align="center">
+  <a href="README.md"><img alt="PT-BR" src="https://img.shields.io/badge/README-PT--BR-green?style=for-the-badge" /></a>
+  <a href="README.en.md"><img alt="English" src="https://img.shields.io/badge/README-English-blue?style=for-the-badge" /></a>
+</p>
 
-> Baseada no projeto original **4ztexDock** (furkann-ahmet/4ztexDock), com modificações e correções feitas por **TheChimas.Alice**.
+**ADockChimas** (`v1.beta-exp`) é uma dock/barra de aplicativos para **KDE Plasma no Wayland**, focada em visual limpo, controle rápido e integração com o desktop.
 
-## Apresentação
+Baseada no projeto original **4ztexDock** (de *furkann-ahmet*), com modificações, correções e personalizações por **TheChimas.Alice**.
 
-A ADockChimas fica no topo da tela como uma barra full-width, com área central para apps/janelas, launcher, relógio e controles do sistema. Ela foi adaptada para uso diário no Plasma Wayland, com ajustes de comportamento, compatibilidade e personalização.
+## Descrição
 
-## Principais recursos
+A ADockChimas funciona como uma barra superior full-width (estilo dock/painel) para o Plasma Wayland. Ela reúne launcher, apps fixados, janelas abertas, relógio e controles do sistema em uma interface compacta e prática.
 
-- **Barra superior full-width** (estilo dock/painel) com visual escuro.
-- **Launcher de apps** com busca, apps usados/frequentes e menu de contexto.
-- **Fixar/desafixar apps** na dock (inclusive pelo menu do lançador).
-- **Personalização por app**: nome e ícone customizados.
-- **Controle de janelas** (KWin/Wayland): ativar, minimizar, focar, preview quando há múltiplas janelas.
-- **Menu de contexto** para apps/janelas (incluindo ações úteis de controle).
-- **Relógio/data** com formato pt-BR.
-- **Controles rápidos**: áudio, rede, bluetooth, notificações e energia (conforme suporte do sistema).
-- **Atualização automática da lista de apps** quando `.desktop` é instalado/removido (sem reiniciar).
-- **Correções de compatibilidade** para casos como apps Java/wrappers (matching por desktopId/cmdline).
+## Recursos
 
-## Modificações e alterações (TheChimas.Alice)
+- Barra superior full-width no Plasma Wayland
+- Launcher com busca, apps usados/frequentes e menu de contexto
+- Fixar/desafixar apps pela dock ou pelo launcher
+- Personalização por app (nome e ícone)
+- Controle de janelas (ativar/minimizar/focar/preview)
+- Relógio e data em pt-BR
+- Controles rápidos (áudio/rede/bluetooth/notificações/energia, conforme sistema)
+- Atualização automática da lista de apps ao instalar/remover `.desktop`
+- Matching melhor de janelas (desktopId/cmdline) para evitar ícones duplicados
 
-Esta versão inclui customizações locais e correções, entre elas:
+## Tutorial de instalação
 
-- Rebranding para **ADockChimas** (`v1.beta-exp`).
-- Ajustes de layout/UX da barra (topo, alinhamento, espaçamento, launcher/relógio/controles).
-- Correção crítica da ponte KWin/ações (evita depender de `/tmp` com cota; escrita segura em `~/.cache`).
-- Abertura instantânea do lançador (cache em memória) + refresh automático por watcher.
-- Remoção de duplicados na lista de apps.
-- Menu de contexto no lançador e em “Apps usados” (fixar/desafixar, personalizar ícone/nome, remover dos usados).
-- Regra de nome de app: `Name[pt_BR]` → `Name[pt]` → `Name` original → `GenericName`.
-- Busca do lançador incluindo nome original, nome personalizado e desktopId.
-- Matching de janelas por `desktopId`/`cmdline` para evitar ícones duplicados/pins quebrados (ex.: apps Java).
-- Menu “Sobre” com créditos e changelog.
+### 1) Dependências (exemplo Ubuntu/Debian/KDE)
 
-## Créditos
+Instale as dependências de build do Qt/KDE/Wayland (os nomes podem variar):
 
-- **Projeto original/base:** [furkann-ahmet/4ztexDock](https://github.com/furkann-ahmet/4ztexDock)
-- **Modificações, correções e manutenção local:** **TheChimas.Alice** (ADockChimas)
+```bash
+sudo apt update
+sudo apt install -y build-essential qt6-base-dev qt6-tools-dev qt6-tools-dev-tools \
+  liblayershellqtinterface-dev libxkbcommon-dev
+```
 
-## Requisitos (geral)
+> Se faltar algum pacote na sua distro, use o `qmake6`/erros de compilação para identificar o nome correto.
 
-- KDE Plasma (Wayland)
-- Qt 6 / ferramentas de build Qt
-- Dependências do projeto (LayerShellQt, DBus, etc. — conforme ambiente)
+### 2) Clonar o repositório
 
-> Os nomes de pacotes variam por distro.
+```bash
+git clone https://github.com/MalvxOfficial/ADockChimas.git
+cd ADockChimas
+```
 
-## Build
+### 3) Compilar
 
 ```bash
 qmake6 ADockChimas.pro
 make -j$(nproc)
 ```
 
-## Executar (local)
+### 4) Executar
 
 ```bash
 ./ADockChimas
 ```
 
-## Instalação (manual/local)
+### 5) Instalar (usuário local)
 
 ```bash
+mkdir -p ~/.local/bin
 cp -f ADockChimas ~/.local/bin/ADockChimas
 ```
 
-## Estrutura (resumo)
+### 6) (Opcional) Autostart
 
-- `src/` — código-fonte principal (UI, KWin bridge, ícones, notificações, áudio, etc.)
-- `style/` — estilos/QSS
-- `icons/` — ícones do projeto
-- `translations/` — traduções
-- `scripts/` / `packaging/` — utilitários/empacotamento
+Crie um `.desktop` em `~/.config/autostart/` apontando para `~/.local/bin/ADockChimas`.
 
-## Observações
+## Como esconder a dock/painel padrão do KDE Plasma
 
-- Projeto em evolução (`v1.beta-exp`).
-- Alguns comportamentos dependem do ambiente KDE/Wayland e dos serviços do sistema.
+Para usar a ADockChimas como barra principal, esconda o painel padrão do Plasma:
+
+1. Clique com o botão direito no painel do Plasma.
+2. Selecione **Entrar no modo de edição** / **Edit Panel**.
+3. Abra **Mais opções** / **More Options**.
+4. Em **Visibilidade** / **Visibility**, escolha **Ocultar automaticamente** (Auto Hide) ou, se preferir, remova o painel.
+5. Saia do modo de edição.
+
+**Dica:** se você quiser manter só a ADockChimas, remover o painel padrão evita sobreposição.
+
+## Instruções de uso
+
+- **Clique no ícone do app**: ativa/minimiza (conforme estado/janelas).
+- **2+ janelas do mesmo app**: abre preview para seleção.
+- **Clique direito no app**: menu de contexto (fixar/desafixar, personalizar, etc.).
+- **Launcher**: clique no botão para abrir; busca filtra por nome original/personalizado.
+- **Apps usados**: clique direito para remover dos usados ou personalizar.
+- **Renomear/ícone**: pelo menu de contexto (launcher/apps).
+
+## Changelog
+
+Veja o changelog completo em [CHANGELOG.md](CHANGELOG.md).
+
+### Resumo recente (ADockChimas v1.beta-exp)
+
+- Rebranding completo para **ADockChimas** (binário/config/serviços/caminhos).
+- Correção da ponte KWin/ações (sem dependência de `/tmp` com cota; scripts em `~/.cache`).
+- Launcher com atualização automática e abertura instantânea.
+- Dedupe de apps e melhorias de matching de janelas (desktopId/cmdline).
+- Menus de contexto no launcher e em “Apps usados”.
+- Prioridade de nome: `Name[pt_BR]` → `Name[pt]` → `Name` original.
+- Menu “Sobre” com créditos.
+
+## Créditos
+
+- **Projeto original / base:** [furkann-ahmet/4ztexDock](https://github.com/furkann-ahmet/4ztexDock)
+- **Modificações, correções e personalizações:** **TheChimas.Alice** (ADockChimas)
 
 ## Licença
 
-Este projeto mantém a licença do projeto base (GPL-3.0). Veja `LICENSE`.
+GPL-3.0 (mesma licença do projeto base). Veja [LICENSE](LICENSE).

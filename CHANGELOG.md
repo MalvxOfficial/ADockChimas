@@ -6,6 +6,26 @@ All notable changes are tracked here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [ADockChimas v1.beta-exp] - 2026-12-29
+
+Fork/rebrand local baseado no 4ztexDock, mantido por **TheChimas.Alice**.
+
+### Added / Changed
+- Rebranding completo para **ADockChimas** (nome do app/binário, QSettings `TheChimasAlice/ADockChimas`, DBus/KWin bridge, paths de cache/log, MIME, traduções, packaging).
+- Menu **Sobre** no launcher com créditos (projeto original + TheChimas.Alice) e resumo de mudanças.
+- Menu de contexto no launcher e em “Apps usados” (fixar/desafixar, personalizar ícone/nome, remover dos usados).
+- Launcher: atualização automática da lista de apps (watcher), abertura instantânea (cache em memória), dedupe de apps duplicados.
+- Regra de nomes `.desktop`: prioridade `Name[pt_BR]` → `Name[pt]` → `Name` original → `GenericName`.
+- Busca do launcher inclui nome original, nome personalizado e desktopId.
+
+### Fixed
+- Ponte KWin/ações (ativar/minimizar/focar) deixava de funcionar quando `/tmp` estava com cota (`usrquota`) estourada: scripts passam a ser gravados em `~/.cache/ADockChimas/` com checagem de escrita e retry.
+- Janelas duplicadas / pin quebrado em apps com wrappers (ex.: launchers Java): matching por `desktopFileName`/desktopId/cmdline PID/tokens + fallback de execução por cmdline.
+
+### Credits
+- Projeto original/base: **furkann-ahmet/4ztexDock**
+- Modificações/correções/personalizações: **TheChimas.Alice**
+
 ## [Unreleased]
 
 ### Added
