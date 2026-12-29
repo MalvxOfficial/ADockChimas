@@ -9,6 +9,8 @@
 
 Baseada no projeto original **4ztexDock** (de *furkann-ahmet*), com modificações, correções e personalizações por **TheChimas.Alice**.
 
+> **Fork explícito:** este projeto é um fork/derivação do 4ztexDock e tem apenas o intuito de disponibilizar uma segunda versão da dock original, com minhas adaptações e ajustes pessoais.
+
 ## Descrição
 
 A ADockChimas funciona como uma barra superior full-width (estilo dock/painel) para o Plasma Wayland. Ela reúne launcher, apps fixados, janelas abertas, relógio e controles do sistema em uma interface compacta e prática.
