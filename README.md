@@ -70,17 +70,78 @@ cp -f ADockChimas ~/.local/bin/ADockChimas
 
 Crie um `.desktop` em `~/.config/autostart/` apontando para `~/.local/bin/ADockChimas`.
 
-## Como esconder a dock/painel padrão do KDE Plasma
+## Como ocultar definitivamente a dock/painel do KDE Plasma
 
-Para usar a ADockChimas como barra principal, esconda o painel padrão do Plasma:
+> A opção “Ocultar automaticamente (Auto Hide)” do painel do Plasma **não funciona** bem para este caso. A solução definitiva é remover os painéis do Plasma no login e manter a ADockChimas rodando.
 
-1. Clique com o botão direito no painel do Plasma.
-2. Selecione **Entrar no modo de edição** / **Edit Panel**.
-3. Abra **Mais opções** / **More Options**.
-4. Em **Visibilidade** / **Visibility**, escolha **Ocultar automaticamente** (Auto Hide) ou, se preferir, remova o painel.
-5. Saia do modo de edição.
+Crie o script `~/.local/bin/dock-autoselect`:
 
-**Dica:** se você quiser manter só a ADockChimas, remover o painel padrão evita sobreposição.
+```bash
+mkdir -p ~/.local/bin
+cat > ~/.local/bin/dock-autoselect << 'SCRIPT'
+#!/usr/bin/env bash
+set -u
+
+# Watchdog: reinicia ADockChimas se cair (ex.: conexão Wayland quebrar).
+# Evita múltiplas instâncias.
+
+LOCKDIR="${XDG_RUNTIME_DIR:-/tmp}/adockchimas-watchdog.lock"
+exec 9>"$LOCKDIR"
+if ! flock -n 9; then
+  exit 0
+fi
+
+log(){ printf '%s %s
+' "$(date -Is)" "$*" >> "${TMPDIR:-/tmp}/adockchimas-watchdog.log"; }
+
+hide_plasma_panels() {
+  local qdbus=""
+  qdbus="$(command -v qdbus6 || command -v qdbus-qt6 || command -v qdbus || true)"
+  [[ -n "$qdbus" ]] || return 0
+  for _ in $(seq 1 20); do
+    if "$qdbus" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'print("ok")' >/dev/null 2>&1; then
+      break
+    fi
+    sleep 1
+  done
+  "$qdbus" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
+    var ps = panels();
+    for (var i = ps.length - 1; i >= 0; i--) { ps[i].remove(); }
+    print("removed");
+  ' >/dev/null 2>&1 || true
+}
+
+hide_plasma_panels &
+
+cd "$HOME" || exit 1
+while true; do
+  /home/chimasalice/.local/bin/ADockChimas "$@" >>"${TMPDIR:-/tmp}/adockchimas-watchdog.out" 2>>"${TMPDIR:-/tmp}/adockchimas-watchdog.err"
+  code=$?
+  log "ADockChimas exited code=$code; restarting in 2s"
+  sleep 2
+done
+SCRIPT
+chmod +x ~/.local/bin/dock-autoselect
+```
+
+Depois crie o autostart `~/.config/autostart/dock-autoselect.desktop`:
+
+```bash
+mkdir -p ~/.config/autostart
+cat > ~/.config/autostart/dock-autoselect.desktop << 'DESK'
+[Desktop Entry]
+Type=Application
+Name=Dock (ADockChimas + ocultar Plasma)
+Comment=Inicia ADockChimas e oculta painéis do Plasma
+Exec=/home/$USER/.local/bin/dock-autoselect
+Icon=preferences-desktop-icons
+Terminal=false
+OnlyShowIn=KDE;
+X-GNOME-Autostart-enabled=true
+DESK
+```
+
+Esse script oculta/remove os painéis do Plasma e mantém a ADockChimas aberta (reinicia automaticamente se cair).
 
 ## Instruções de uso
 
@@ -90,6 +151,63 @@ Para usar a ADockChimas como barra principal, esconda o painel padrão do Plasma
 - **Launcher**: clique no botão para abrir; busca filtra por nome original/personalizado.
 - **Apps usados**: clique direito para remover dos usados ou personalizar.
 - **Renomear/ícone**: pelo menu de contexto (launcher/apps).
+
+## Problemas conhecidos (v1.beta-exp)
+
+- A tecla **Win/Super/Meta** ainda **não ativa** o menu lançador da ADockChimas (será corrigido em breve).
+- Em alguns casos o **KWin/Plasma** pode dar crash. Se você usar o script de watchdog (`dock-autoselect`), a ADockChimas já reinicia automaticamente; para o Plasma, você pode usar um watchdog de `plasmashell` (opcional) para reiniciar quando travar.
+
+### (Opcional) Watchdog do plasmashell
+
+```bash
+mkdir -p ~/.local/bin
+cat > ~/.local/bin/plasmashell-watchdog.sh << 'SCRIPT'
+#!/bin/bash
+# Watchdog do plasmashell: reinicia se sumir ou travar (sem resposta no DBus).
+INTERVAL=3
+PING_TIMEOUT=5
+FAIL_LIMIT=3
+DSTATE_LIMIT=5
+BOOT_GRACE=45
+LOG_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/plasmashell-watchdog.log"
+fails=0
+d_fails=0
+grace_until=$(( $(date +%s) + BOOT_GRACE ))
+mkdir -p "$(dirname "$LOG_FILE")"
+log() { local msg="$(date '+%F %T') $*"; echo "$msg" >> "$LOG_FILE"; logger -t plasmashell-watchdog "$*"; }
+start_plasma() { log "iniciando plasmashell"; nohup plasmashell --replace >/dev/null 2>&1 & disown; fails=0; d_fails=0; grace_until=$(( $(date +%s) + BOOT_GRACE )); }
+dbus_ping() {
+  if command -v qdbus6 >/dev/null 2>&1; then timeout "$PING_TIMEOUT" qdbus6 org.kde.plasmashell /PlasmaShell org.freedesktop.DBus.Peer.Ping >/dev/null 2>&1
+  elif command -v qdbus >/dev/null 2>&1; then timeout "$PING_TIMEOUT" qdbus org.kde.plasmashell /PlasmaShell org.freedesktop.DBus.Peer.Ping >/dev/null 2>&1
+  elif command -v gdbus >/dev/null 2>&1; then timeout "$PING_TIMEOUT" gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.freedesktop.DBus.Peer.Ping >/dev/null 2>&1
+  else return 0; fi
+}
+kill_plasma() { local pid="$1" reason="$2"; log "matando plasmashell (pid=$pid motivo=$reason)"; kill -KILL "$pid" 2>/dev/null; killall -9 plasmashell 2>/dev/null; }
+while true; do
+  pid=$(pgrep -x -n plasmashell)
+  if [ -z "$pid" ]; then log "plasmashell não está rodando"; start_plasma; sleep "$INTERVAL"; continue; fi
+  state=$(ps -o stat= -p "$pid" 2>/dev/null | tr -d ' ')
+  wchan=$(ps -o wchan= -p "$pid" 2>/dev/null | tr -d ' ')
+  if [[ "$state" == Z* ]]; then kill_plasma "$pid" "zumbi state=$state"; start_plasma; sleep "$INTERVAL"; continue; fi
+  if [[ "$state" == D* ]]; then d_fails=$((d_fails + 1)); log "plasmashell em D-state ($d_fails/$DSTATE_LIMIT state=$state wchan=$wchan pid=$pid)"; if [ "$d_fails" -ge "$DSTATE_LIMIT" ]; then kill_plasma "$pid" "D-state persistente state=$state wchan=$wchan"; start_plasma; fi; sleep "$INTERVAL"; continue; else d_fails=0; fi
+  if [ "$(date +%s)" -lt "$grace_until" ]; then sleep "$INTERVAL"; continue; fi
+  if dbus_ping; then fails=0; else fails=$((fails + 1)); log "plasmashell sem resposta DBus ($fails/$FAIL_LIMIT state=$state wchan=$wchan pid=$pid)"; if [ "$fails" -ge "$FAIL_LIMIT" ]; then kill_plasma "$pid" "sem resposta DBus"; start_plasma; fi; fi
+  sleep "$INTERVAL"
+done
+SCRIPT
+chmod +x ~/.local/bin/plasmashell-watchdog.sh
+```
+
+Autostart `~/.config/autostart/plasmashell-watchdog.desktop`:
+
+```ini
+[Desktop Entry]
+Type=Application
+Name=Plasmashell Watchdog
+Exec=/home/$USER/.local/bin/plasmashell-watchdog.sh
+Terminal=false
+X-GNOME-Autostart-enabled=true
+```
 
 ## Changelog
 
