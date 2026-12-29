@@ -117,7 +117,7 @@ hide_plasma_panels &
 
 cd "$HOME" || exit 1
 while true; do
-  /home/chimasalice/.local/bin/ADockChimas "$@" >>"${TMPDIR:-/tmp}/adockchimas-watchdog.out" 2>>"${TMPDIR:-/tmp}/adockchimas-watchdog.err"
+  $HOME/.local/bin/ADockChimas "$@" >>"${TMPDIR:-/tmp}/adockchimas-watchdog.out" 2>>"${TMPDIR:-/tmp}/adockchimas-watchdog.err"
   code=$?
   log "ADockChimas exited code=$code; restarting in 2s"
   sleep 2
@@ -135,7 +135,7 @@ cat > ~/.config/autostart/dock-autoselect.desktop << 'DESK'
 Type=Application
 Name=Dock (ADockChimas + ocultar Plasma)
 Comment=Inicia ADockChimas e oculta painéis do Plasma
-Exec=/home/$USER/.local/bin/dock-autoselect
+Exec=sh -c '$HOME/.local/bin/dock-autoselect'
 Icon=preferences-desktop-icons
 Terminal=false
 OnlyShowIn=KDE;
@@ -206,7 +206,7 @@ Autostart `~/.config/autostart/plasmashell-watchdog.desktop`:
 [Desktop Entry]
 Type=Application
 Name=Plasmashell Watchdog
-Exec=/home/$USER/.local/bin/plasmashell-watchdog.sh
+Exec=sh -c '$HOME/.local/bin/plasmashell-watchdog.sh'
 Terminal=false
 X-GNOME-Autostart-enabled=true
 ```
