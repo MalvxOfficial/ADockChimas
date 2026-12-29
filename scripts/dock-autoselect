@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -u
+
+# Watchdog: reinicia ADockChimas se cair (ex.: conexão Wayland quebrar).
+# Evita múltiplas instâncias.
+
+LOCKDIR="${XDG_RUNTIME_DIR:-/tmp}/adockchimas-watchdog.lock"
+exec 9>"$LOCKDIR"
+if ! flock -n 9; then
+  exit 0
+fi
+
+log(){ printf '%s %s\n' "$(date -Is)" "$*" >> "${TMPDIR:-/tmp}/adockchimas-watchdog.log"; }
+
+hide_plasma_panels() {
+  local qdbus=""
+  qdbus="$(command -v qdbus6 || command -v qdbus-qt6 || command -v qdbus || true)"
+  [[ -n "$qdbus" ]] || return 0
+  for _ in $(seq 1 20); do
+    if "$qdbus" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'print("ok")' >/dev/null 2>&1; then
+      break
+    fi
+    sleep 1
+  done
+  "$qdbus" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
+    var ps = panels();
+    for (var i = ps.length - 1; i >= 0; i--) { ps[i].remove(); }
+    print("removed");
+  ' >/dev/null 2>&1 || true
+}
+
+hide_plasma_panels &
+
+cd "$HOME" || exit 1
+while true; do
+  "$HOME/.local/bin/ADockChimas" "$@" >>"${TMPDIR:-/tmp}/adockchimas-watchdog.out" 2>>"${TMPDIR:-/tmp}/adockchimas-watchdog.err"
+  code=$?
+  log "ADockChimas exited code=$code; restarting in 2s"
+  sleep 2
+done

@@ -74,6 +74,8 @@ Create a `.desktop` file in `~/.config/autostart/` pointing to `~/.local/bin/ADo
 
 ## How to permanently hide the default KDE Plasma panel
 
+Ready-to-use files in this repo: [`scripts/dock-autoselect`](scripts/dock-autoselect) and [`scripts/dock-autoselect.desktop`](scripts/dock-autoselect.desktop) (optional: [`scripts/plasmashell-watchdog.sh`](scripts/plasmashell-watchdog.sh) + [`scripts/plasmashell-watchdog.desktop`](scripts/plasmashell-watchdog.desktop)).
+
 > Plasma panel's **Auto Hide** option **does not work well** for this use case. The definitive solution is to remove Plasma panels at login and keep ADockChimas running.
 
 Create the script `~/.local/bin/dock-autoselect`:

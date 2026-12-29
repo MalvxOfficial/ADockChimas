@@ -74,6 +74,8 @@ Crie um `.desktop` em `~/.config/autostart/` apontando para `~/.local/bin/ADockC
 
 ## Como ocultar definitivamente a dock/painel do KDE Plasma
 
+Arquivos prontos no repositório: [`scripts/dock-autoselect`](scripts/dock-autoselect) e [`scripts/dock-autoselect.desktop`](scripts/dock-autoselect.desktop) (opcional: [`scripts/plasmashell-watchdog.sh`](scripts/plasmashell-watchdog.sh) + [`scripts/plasmashell-watchdog.desktop`](scripts/plasmashell-watchdog.desktop)).
+
 > A opção “Ocultar automaticamente (Auto Hide)” do painel do Plasma **não funciona** bem para este caso. A solução definitiva é remover os painéis do Plasma no login e manter a ADockChimas rodando.
 
 Crie o script `~/.local/bin/dock-autoselect`:

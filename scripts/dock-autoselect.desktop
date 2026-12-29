@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Dock (ADockChimas + ocultar Plasma)
+Comment=Inicia ADockChimas e oculta painéis do Plasma
+Exec=sh -c "$HOME/.local/bin/dock-autoselect"
+Icon=preferences-desktop-icons
+Terminal=false
+OnlyShowIn=KDE;
+X-GNOME-Autostart-enabled=true

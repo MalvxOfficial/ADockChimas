@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Plasmashell Watchdog
+Exec=sh -c "$HOME/.local/bin/plasmashell-watchdog.sh"
+Terminal=false
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
